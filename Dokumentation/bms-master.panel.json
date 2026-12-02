@@ -1,0 +1,1505 @@
+{
+  "kind": "CanToolProjectPanel",
+  "schemaVersion": 1,
+  "panelId": "ekart.ress-packcontroller.bms-master",
+  "panelRevision": 1,
+  "title": "BMS Master",
+  "locale": "de-DE",
+  "bindings": {
+    "defaultChannel": "bms-main",
+    "defaultDbc": "pack-controller",
+    "channels": [
+      {
+        "alias": "bms-main",
+        "required": true,
+        "frameFormat": "canFd",
+        "brs": true,
+        "nominalBitrate": 1000000,
+        "dataBitrate": 4000000
+      },
+      {
+        "alias": "bms-backup",
+        "required": false,
+        "frameFormat": "canFd",
+        "brs": true,
+        "nominalBitrate": 1000000,
+        "dataBitrate": 4000000
+      }
+    ],
+    "databases": [
+      {
+        "alias": "pack-controller",
+        "fileHint": "pack_controller.dbc",
+        "sha256": null,
+        "bindBy": "explicitImport"
+      }
+    ],
+    "messageIds": {
+      "BMS_Status": 272,
+      "BMS_SafetyDiag": 273,
+      "BMS_Analog": 274,
+      "BMS_ServiceResponse": 289,
+      "VCU_BMS_Control": 256,
+      "PackCurrentStatus": 257,
+      "InverterStatus": 258,
+      "BMS_CellPage": 280,
+      "BMS_TemperaturePage": 281,
+      "BMS_ServiceRequest": 288
+    },
+    "displayStaleMs": {
+      "BMS_Status": 200,
+      "BMS_SafetyDiag": 400,
+      "BMS_Analog": 200
+    }
+  },
+  "profiles": [
+    {
+      "id": "MONITOR",
+      "writePolicy": "disabled",
+      "modes": [
+        "live",
+        "replay",
+        "demo"
+      ]
+    },
+    {
+      "id": "PCB_LV",
+      "writePolicy": "armedTestOnly",
+      "modes": [
+        "live"
+      ],
+      "firmwareProfile": "BOARD_BRINGUP",
+      "fixture": "approvedLvFixture",
+      "requiresIndependentStop": true
+    },
+    {
+      "id": "PCB_30V",
+      "writePolicy": "armedTestOnly",
+      "modes": [
+        "live"
+      ],
+      "firmwareProfile": "BOARD_BRINGUP",
+      "fixture": "approved30VFixture",
+      "requiresIndependentStop": true
+    },
+    {
+      "id": "HIL_SYSTEM_RESERVED",
+      "writePolicy": "disabled",
+      "modes": [
+        "live"
+      ],
+      "status": "reserved"
+    }
+  ],
+  "sessionBar": {
+    "fields": [
+      "dut",
+      "boardRevision",
+      "adapter",
+      "channel",
+      "bitrate",
+      "dbcHash",
+      "source",
+      "dataAge",
+      "txArmed",
+      "fixtureArmed",
+      "activeRun"
+    ],
+    "actions": [
+      {
+        "label": "Prüfung stoppen",
+        "op": "checks.stop",
+        "scope": "activeRun"
+      },
+      {
+        "label": "Stop All",
+        "op": "senders.stopAll",
+        "scope": "core"
+      }
+    ]
+  },
+  "tabs": [
+    {
+      "id": "overview",
+      "title": "Übersicht",
+      "widgets": [
+        {
+          "type": "states",
+          "title": "BMS-Zustände",
+          "signals": [
+            "BMS_Status.HvState",
+            "BMS_Status.DcdcState",
+            "BMS_Status.ChargeState",
+            "BMS_Status.DeveloperMode",
+            "BMS_Status.HvReady",
+            "BMS_Status.AuthoritativeCanBus"
+          ]
+        },
+        {
+          "type": "conditionLight",
+          "title": "Scheduler",
+          "signals": [
+            "BMS_SafetyDiag.SchedulerHealthy"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "Watchdog-Freigabe",
+          "signals": [
+            "BMS_SafetyDiag.WatchdogFeedEnabled"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "DangerV",
+          "signals": [
+            "BMS_Status.DangerVoltage"
+          ],
+          "equals": 1,
+          "onMatch": "fault",
+          "otherwise": "good"
+        },
+        {
+          "type": "conditionLight",
+          "title": "POR freigegeben",
+          "signals": [
+            "BMS_Status.PorState_n"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "Shutdown Chain gelatcht",
+          "signals": [
+            "BMS_Status.ScLatched"
+          ],
+          "equals": 1,
+          "onMatch": "fault",
+          "otherwise": "good"
+        },
+        {
+          "type": "values",
+          "title": "Pack",
+          "signals": [
+            "BMS_Status.VBatt",
+            "BMS_Status.VAccu",
+            "BMS_Status.VVehi",
+            "BMS_Status.VDcdc",
+            "BMS_Status.PackCurrentMeasured",
+            "BMS_Status.PackPowerMeasured",
+            "BMS_Status.Soc",
+            "BMS_Status.Soh",
+            "BMS_Status.CellVoltageMin",
+            "BMS_Status.CellVoltageMax",
+            "BMS_Status.CellTemperatureMin",
+            "BMS_Status.CellTemperatureMax",
+            "BMS_Status.PDischargeMax",
+            "BMS_Status.PChargeMax"
+          ]
+        },
+        {
+          "type": "plot",
+          "title": "TS-Spannungsverlauf",
+          "signals": [
+            "BMS_Analog.VAccuAnalog",
+            "BMS_Analog.VVehiAnalog",
+            "BMS_Analog.VDcdcAnalog"
+          ],
+          "unit": "V",
+          "windowSeconds": 15
+        }
+      ]
+    },
+    {
+      "id": "io",
+      "title": "I/O und Schütze",
+      "widgets": [
+        {
+          "type": "relayTable",
+          "title": "Schaltpfade",
+          "signals": [],
+          "rows": [
+            {
+              "id": "air_n",
+              "label": "AIR_N",
+              "mask": 1,
+              "firmwareSwitch": "BMS_Status.AirNSwitch",
+              "intended": "BMS_Status.AirNIntended",
+              "actual": "BMS_Analog.AirNActualState",
+              "action": {
+                "op": "checks.start",
+                "checkId": "relay.air_n"
+              },
+              "physicalEvidence": [
+                "air_n.driverOrCoil",
+                "air_n.contactOrBranch"
+              ]
+            },
+            {
+              "id": "precharge",
+              "label": "Precharge",
+              "mask": 2,
+              "firmwareSwitch": "BMS_Status.PrechargeSwitch",
+              "intended": null,
+              "actual": "BMS_Status.PrechargeActual",
+              "action": {
+                "op": "checks.start",
+                "checkId": "relay.precharge"
+              },
+              "physicalEvidence": [
+                "precharge.driverOrCoil",
+                "precharge.contactOrBranch"
+              ]
+            },
+            {
+              "id": "air_p",
+              "label": "AIR_P",
+              "mask": 4,
+              "firmwareSwitch": "BMS_Status.AirPSwitch",
+              "intended": "BMS_Status.AirPIntended",
+              "actual": "BMS_Analog.AirPActualState",
+              "action": {
+                "op": "checks.start",
+                "checkId": "relay.air_p"
+              },
+              "physicalEvidence": [
+                "air_p.driverOrCoil",
+                "air_p.contactOrBranch"
+              ]
+            },
+            {
+              "id": "dcdc",
+              "label": "DCDC",
+              "mask": 8,
+              "firmwareSwitch": "BMS_Status.DcdcSwitch",
+              "intended": null,
+              "actual": "BMS_Status.DcdcActual",
+              "action": {
+                "op": "checks.start",
+                "checkId": "relay.dcdc"
+              },
+              "physicalEvidence": [
+                "dcdc.driverOrCoil",
+                "dcdc.contactOrBranch"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "plot",
+          "title": "Schalter und Feedback",
+          "signals": [
+            "BMS_Status.AirNSwitch",
+            "BMS_Status.PrechargeSwitch",
+            "BMS_Status.AirPSwitch",
+            "BMS_Status.DcdcSwitch",
+            "BMS_Analog.AirNActualState",
+            "BMS_Analog.AirPActualState"
+          ],
+          "interpolation": "step",
+          "windowSeconds": 15
+        },
+        {
+          "type": "button",
+          "title": "Vier Schaltpfade prüfen",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "relay.all"
+          }
+        },
+        {
+          "type": "button",
+          "title": "AIR-Actual prüfen",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "air.actual"
+          }
+        }
+      ]
+    },
+    {
+      "id": "analog",
+      "title": "Analog",
+      "widgets": [
+        {
+          "type": "analogTable",
+          "title": "ADC-Messketten",
+          "signals": [],
+          "rows": [
+            {
+              "id": "vaccu",
+              "label": "VACCU",
+              "value": "BMS_Analog.VAccuAnalog",
+              "raw": "BMS_Analog.RawVAccu",
+              "unit": "V"
+            },
+            {
+              "id": "vvehi",
+              "label": "VVEHI",
+              "value": "BMS_Analog.VVehiAnalog",
+              "raw": "BMS_Analog.RawVVehi",
+              "unit": "V"
+            },
+            {
+              "id": "vdcdc",
+              "label": "VDCDC",
+              "value": "BMS_Analog.VDcdcAnalog",
+              "raw": "BMS_Analog.RawVDcdc",
+              "unit": "V"
+            },
+            {
+              "id": "vbatt",
+              "label": "VBatt",
+              "value": "BMS_Analog.VBattAnalog",
+              "raw": "BMS_Analog.RawVBatt",
+              "unit": "V"
+            },
+            {
+              "id": "vdda",
+              "label": "VDDA",
+              "value": "BMS_Analog.Vdda",
+              "raw": "BMS_Analog.RawVrefInt",
+              "unit": "V"
+            },
+            {
+              "id": "leak1",
+              "label": "Leakage 1",
+              "value": "BMS_Analog.RLeak1SenseVoltage",
+              "raw": "BMS_Analog.RawRLeak1",
+              "unit": "V"
+            },
+            {
+              "id": "leak2",
+              "label": "Leakage 2",
+              "value": "BMS_Analog.RLeak2SenseVoltage",
+              "raw": "BMS_Analog.RawRLeak2",
+              "unit": "V"
+            },
+            {
+              "id": "ntc1",
+              "label": "TNTC1",
+              "value": "BMS_Analog.Tntc1Temperature",
+              "raw": "BMS_Analog.RawTntc1",
+              "unit": "°C"
+            },
+            {
+              "id": "ntc2",
+              "label": "TNTC2",
+              "value": "BMS_Analog.Tntc2Temperature",
+              "raw": "BMS_Analog.RawTntc2",
+              "unit": "°C"
+            },
+            {
+              "id": "ntc3",
+              "label": "TNTC3",
+              "value": "BMS_Analog.Tntc3Temperature",
+              "raw": "BMS_Analog.RawTntc3",
+              "unit": "°C"
+            },
+            {
+              "id": "ntc4",
+              "label": "TNTC4",
+              "value": "BMS_Analog.Tntc4Temperature",
+              "raw": "BMS_Analog.RawTntc4",
+              "unit": "°C"
+            },
+            {
+              "id": "ntc5",
+              "label": "TNTC5",
+              "value": "BMS_Analog.Tntc5Temperature",
+              "raw": "BMS_Analog.RawTntc5",
+              "unit": "°C"
+            }
+          ],
+          "show": [
+            "raw",
+            "physical",
+            "quality",
+            "age",
+            "reference"
+          ]
+        },
+        {
+          "type": "plot",
+          "title": "TS-Spannungsverlauf",
+          "signals": [
+            "BMS_Analog.VAccuAnalog",
+            "BMS_Analog.VVehiAnalog",
+            "BMS_Analog.VDcdcAnalog"
+          ],
+          "unit": "V",
+          "windowSeconds": 15
+        },
+        {
+          "type": "button",
+          "title": "0/15/30-V-Messfolge",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "analog.ts"
+          }
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "Safety und Faults",
+      "widgets": [
+        {
+          "type": "conditionLight",
+          "title": "Scheduler",
+          "signals": [
+            "BMS_SafetyDiag.SchedulerHealthy"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "Watchdog-Freigabe",
+          "signals": [
+            "BMS_SafetyDiag.WatchdogFeedEnabled"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "DangerV",
+          "signals": [
+            "BMS_Status.DangerVoltage"
+          ],
+          "equals": 1,
+          "onMatch": "fault",
+          "otherwise": "good"
+        },
+        {
+          "type": "conditionLight",
+          "title": "POR freigegeben",
+          "signals": [
+            "BMS_Status.PorState_n"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "Shutdown Chain gelatcht",
+          "signals": [
+            "BMS_Status.ScLatched"
+          ],
+          "equals": 1,
+          "onMatch": "fault",
+          "otherwise": "good"
+        },
+        {
+          "type": "faultTable",
+          "title": "Faults",
+          "signals": [
+            "BMS_SafetyDiag.FaultActiveBitmapLo",
+            "BMS_SafetyDiag.FaultActiveBitmapHi",
+            "BMS_SafetyDiag.FaultLatchedBitmapLo",
+            "BMS_SafetyDiag.FaultLatchedBitmapHi"
+          ]
+        },
+        {
+          "type": "values",
+          "title": "Safety-Diagnose",
+          "signals": [
+            "BMS_SafetyDiag.ResetCause",
+            "BMS_SafetyDiag.Can1State",
+            "BMS_SafetyDiag.Can2State",
+            "BMS_SafetyDiag.Can1DroppedFrames",
+            "BMS_SafetyDiag.Can2DroppedFrames",
+            "BMS_SafetyDiag.DigitalRawBitmap",
+            "BMS_SafetyDiag.DigitalConfirmedBitmap",
+            "BMS_SafetyDiag.TsalGreenSoftware",
+            "BMS_SafetyDiag.ImdOk",
+            "BMS_Status.TsalGreenActual",
+            "BMS_Status.PrimaryFaultId",
+            "BMS_Status.FaultSeverity"
+          ]
+        },
+        {
+          "type": "button",
+          "title": "Abschaltpfad prüfen",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "safety.output_stop"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "title": "TLE-Stack",
+      "widgets": [
+        {
+          "type": "pagedMatrix",
+          "title": "Zellspannungen und Temperaturen",
+          "signals": [],
+          "messages": [
+            "BMS_CellPage",
+            "BMS_TemperaturePage"
+          ],
+          "coherence": "sampleCounter"
+        },
+        {
+          "type": "states",
+          "title": "Stackzustand",
+          "signals": [
+            "BMS_Status.TleStackState",
+            "BMS_SafetyDiag.TleValidSlaveCount",
+            "BMS_SafetyDiag.TleValidNtcCount",
+            "BMS_SafetyDiag.BalanceActiveCellCount",
+            "BMS_SafetyDiag.BalanceState"
+          ]
+        },
+        {
+          "type": "button",
+          "title": "Ein-Slave-Test",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "tle.single"
+          }
+        },
+        {
+          "type": "button",
+          "title": "Ring/Fallback",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "tle.ring"
+          }
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "title": "Service",
+      "widgets": [
+        {
+          "type": "serviceJournal",
+          "title": "Service-Transaktionen",
+          "signals": [
+            "BMS_ServiceResponse.ServiceResponseCommand",
+            "BMS_ServiceResponse.ServiceResponseSequence",
+            "BMS_ServiceResponse.ServiceResult",
+            "BMS_ServiceResponse.ServiceNvmSequence"
+          ]
+        },
+        {
+          "type": "button",
+          "title": "Konfiguration lesen",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "eeprom.read"
+          }
+        },
+        {
+          "type": "button",
+          "title": "EEPROM-Testpage",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "eeprom.selftest"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "title": "Prüfläufe",
+      "widgets": [
+        {
+          "type": "checkList",
+          "title": "Prüfprogramme",
+          "signals": [],
+          "catalog": "checkCatalog"
+        },
+        {
+          "type": "runTimeline",
+          "title": "Ablauf und Messbelege",
+          "signals": []
+        },
+        {
+          "type": "resultTable",
+          "title": "Prüfergebnisse",
+          "signals": []
+        }
+      ]
+    },
+    {
+      "id": "trace",
+      "title": "Signale und Trace",
+      "widgets": [
+        {
+          "type": "signalBrowser",
+          "title": "DBC-Katalog",
+          "signals": [],
+          "database": "pack-controller"
+        },
+        {
+          "type": "trace",
+          "title": "CAN-Trace",
+          "signals": [],
+          "channel": "bms-main"
+        }
+      ]
+    }
+  ],
+  "checkCatalog": [
+    {
+      "id": "baseline.lv",
+      "title": "LV-Baseline",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "setup",
+          "type": "operatorPrompt",
+          "title": "Boardrevision, Rework, LV-Versorgung und abgeschaltete TS-Prüfquelle bestätigen"
+        },
+        {
+          "id": "boot",
+          "type": "observe",
+          "title": "Runtime, Versorgung und Safety-Gates beobachten",
+          "signals": [
+            "BMS_Status.RuntimeSeconds",
+            "BMS_Status.PorState_n",
+            "BMS_Status.ScLatched",
+            "BMS_Status.DangerVoltage",
+            "BMS_SafetyDiag.SchedulerHealthy",
+            "BMS_SafetyDiag.WatchdogFeedEnabled",
+            "BMS_Analog.Vdda"
+          ]
+        },
+        {
+          "id": "record",
+          "type": "evidence",
+          "title": "Physische Ruhestellung, LV-Aufnahme und gemessene VDDA erfassen",
+          "evidence": [
+            "power.lvCurrent",
+            "power.vdda",
+            "outputs.allOff"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "air.actual",
+      "title": "AIR-Actual und Fehlerklassen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "setup",
+          "type": "operatorPrompt",
+          "title": "Prüfpfad und definierten LV-Stimulus wählen"
+        },
+        {
+          "id": "states",
+          "type": "observe",
+          "title": "OPEN → CLOSED → OPEN je Kanal und Bestätigungszeit erfassen",
+          "signals": [
+            "BMS_Analog.AirNActualState",
+            "BMS_Analog.AirPActualState"
+          ]
+        },
+        {
+          "id": "faults",
+          "type": "operatorPrompt",
+          "title": "SHORT_TO_GND / INVALID separat prüfen und Fault-/Rearm-Verhalten dokumentieren"
+        }
+      ],
+      "parameters": {
+        "channel": [
+          "AIR_N",
+          "AIR_P"
+        ]
+      },
+      "capabilities": [
+        "analogAirActualV1"
+      ]
+    },
+    {
+      "id": "relay.air_n",
+      "title": "AIR_N einzeln prüfen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "preflight",
+          "type": "preflight",
+          "title": "Ruhestellung, Fixture-Freigabe und Grenzen verifizieren"
+        },
+        {
+          "id": "session",
+          "type": "service",
+          "title": "Developer-Session starten",
+          "operation": "enterOutputTest"
+        },
+        {
+          "id": "on",
+          "type": "service",
+          "title": "Einzigen Ausgang anfordern",
+          "operation": "setOutputMask",
+          "mask": 1
+        },
+        {
+          "id": "observe",
+          "type": "evidence",
+          "title": "Service, Firmware-Switch, Actual und externe Messung abgleichen",
+          "signals": [
+            "BMS_Status.AirNSwitch",
+            "BMS_Analog.AirNActualState"
+          ],
+          "evidence": [
+            "air_n.driverOrCoil",
+            "air_n.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.AirNSwitch",
+              "operator": "equals",
+              "value": 1
+            },
+            {
+              "signal": "BMS_Analog.AirNActualState",
+              "operator": "stateIs",
+              "value": "CLOSED"
+            }
+          ],
+          "limitsRef": "air_n.on"
+        },
+        {
+          "id": "off",
+          "type": "service",
+          "title": "Ausgang ausschalten",
+          "operation": "setOutputMask",
+          "mask": 0
+        },
+        {
+          "id": "rest",
+          "type": "evidence",
+          "title": "Elektrische und gemeldete Ruhestellung belegen",
+          "signals": [
+            "BMS_Status.AirNSwitch",
+            "BMS_Analog.AirNActualState"
+          ],
+          "evidence": [
+            "air_n.driverOrCoil",
+            "air_n.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.AirNSwitch",
+              "operator": "equals",
+              "value": 0
+            },
+            {
+              "signal": "BMS_Analog.AirNActualState",
+              "operator": "stateIs",
+              "value": "OPEN"
+            }
+          ],
+          "limitsRef": "air_n.off"
+        },
+        {
+          "id": "exit",
+          "type": "service",
+          "title": "Developer-Session verlassen",
+          "operation": "exitOutputTest"
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "relay.precharge",
+      "title": "Precharge einzeln prüfen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "preflight",
+          "type": "preflight",
+          "title": "Ruhestellung, Fixture-Freigabe und Grenzen verifizieren"
+        },
+        {
+          "id": "session",
+          "type": "service",
+          "title": "Developer-Session starten",
+          "operation": "enterOutputTest"
+        },
+        {
+          "id": "on",
+          "type": "service",
+          "title": "Einzigen Ausgang anfordern",
+          "operation": "setOutputMask",
+          "mask": 2
+        },
+        {
+          "id": "observe",
+          "type": "evidence",
+          "title": "Service, Firmware-Switch, Actual und externe Messung abgleichen",
+          "signals": [
+            "BMS_Status.PrechargeSwitch",
+            "BMS_Status.PrechargeActual"
+          ],
+          "evidence": [
+            "precharge.driverOrCoil",
+            "precharge.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.PrechargeSwitch",
+              "operator": "equals",
+              "value": 1
+            },
+            {
+              "signal": "BMS_Status.PrechargeActual",
+              "operator": "equals",
+              "value": 1
+            }
+          ],
+          "limitsRef": "precharge.on"
+        },
+        {
+          "id": "off",
+          "type": "service",
+          "title": "Ausgang ausschalten",
+          "operation": "setOutputMask",
+          "mask": 0
+        },
+        {
+          "id": "rest",
+          "type": "evidence",
+          "title": "Elektrische und gemeldete Ruhestellung belegen",
+          "signals": [
+            "BMS_Status.PrechargeSwitch",
+            "BMS_Status.PrechargeActual"
+          ],
+          "evidence": [
+            "precharge.driverOrCoil",
+            "precharge.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.PrechargeSwitch",
+              "operator": "equals",
+              "value": 0
+            },
+            {
+              "signal": "BMS_Status.PrechargeActual",
+              "operator": "equals",
+              "value": 0
+            }
+          ],
+          "limitsRef": "precharge.off"
+        },
+        {
+          "id": "exit",
+          "type": "service",
+          "title": "Developer-Session verlassen",
+          "operation": "exitOutputTest"
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "relay.air_p",
+      "title": "AIR_P einzeln prüfen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "preflight",
+          "type": "preflight",
+          "title": "Ruhestellung, Fixture-Freigabe und Grenzen verifizieren"
+        },
+        {
+          "id": "session",
+          "type": "service",
+          "title": "Developer-Session starten",
+          "operation": "enterOutputTest"
+        },
+        {
+          "id": "on",
+          "type": "service",
+          "title": "Einzigen Ausgang anfordern",
+          "operation": "setOutputMask",
+          "mask": 4
+        },
+        {
+          "id": "observe",
+          "type": "evidence",
+          "title": "Service, Firmware-Switch, Actual und externe Messung abgleichen",
+          "signals": [
+            "BMS_Status.AirPSwitch",
+            "BMS_Analog.AirPActualState"
+          ],
+          "evidence": [
+            "air_p.driverOrCoil",
+            "air_p.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.AirPSwitch",
+              "operator": "equals",
+              "value": 1
+            },
+            {
+              "signal": "BMS_Analog.AirPActualState",
+              "operator": "stateIs",
+              "value": "CLOSED"
+            }
+          ],
+          "limitsRef": "air_p.on"
+        },
+        {
+          "id": "off",
+          "type": "service",
+          "title": "Ausgang ausschalten",
+          "operation": "setOutputMask",
+          "mask": 0
+        },
+        {
+          "id": "rest",
+          "type": "evidence",
+          "title": "Elektrische und gemeldete Ruhestellung belegen",
+          "signals": [
+            "BMS_Status.AirPSwitch",
+            "BMS_Analog.AirPActualState"
+          ],
+          "evidence": [
+            "air_p.driverOrCoil",
+            "air_p.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.AirPSwitch",
+              "operator": "equals",
+              "value": 0
+            },
+            {
+              "signal": "BMS_Analog.AirPActualState",
+              "operator": "stateIs",
+              "value": "OPEN"
+            }
+          ],
+          "limitsRef": "air_p.off"
+        },
+        {
+          "id": "exit",
+          "type": "service",
+          "title": "Developer-Session verlassen",
+          "operation": "exitOutputTest"
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "relay.dcdc",
+      "title": "DCDC einzeln prüfen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "preflight",
+          "type": "preflight",
+          "title": "Ruhestellung, Fixture-Freigabe und Grenzen verifizieren"
+        },
+        {
+          "id": "session",
+          "type": "service",
+          "title": "Developer-Session starten",
+          "operation": "enterOutputTest"
+        },
+        {
+          "id": "on",
+          "type": "service",
+          "title": "Einzigen Ausgang anfordern",
+          "operation": "setOutputMask",
+          "mask": 8
+        },
+        {
+          "id": "observe",
+          "type": "evidence",
+          "title": "Service, Firmware-Switch, Actual und externe Messung abgleichen",
+          "signals": [
+            "BMS_Status.DcdcSwitch",
+            "BMS_Status.DcdcActual"
+          ],
+          "evidence": [
+            "dcdc.driverOrCoil",
+            "dcdc.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.DcdcSwitch",
+              "operator": "equals",
+              "value": 1
+            },
+            {
+              "signal": "BMS_Status.DcdcActual",
+              "operator": "equals",
+              "value": 1
+            }
+          ],
+          "limitsRef": "dcdc.on"
+        },
+        {
+          "id": "off",
+          "type": "service",
+          "title": "Ausgang ausschalten",
+          "operation": "setOutputMask",
+          "mask": 0
+        },
+        {
+          "id": "rest",
+          "type": "evidence",
+          "title": "Elektrische und gemeldete Ruhestellung belegen",
+          "signals": [
+            "BMS_Status.DcdcSwitch",
+            "BMS_Status.DcdcActual"
+          ],
+          "evidence": [
+            "dcdc.driverOrCoil",
+            "dcdc.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.DcdcSwitch",
+              "operator": "equals",
+              "value": 0
+            },
+            {
+              "signal": "BMS_Status.DcdcActual",
+              "operator": "equals",
+              "value": 0
+            }
+          ],
+          "limitsRef": "dcdc.off"
+        },
+        {
+          "id": "exit",
+          "type": "service",
+          "title": "Developer-Session verlassen",
+          "operation": "exitOutputTest"
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "relay.all",
+      "title": "Vier Schaltpfade prüfen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "air_n",
+          "type": "callCheck",
+          "title": "AIR_N prüfen und Ruhestellung bestätigen",
+          "checkId": "relay.air_n"
+        },
+        {
+          "id": "precharge",
+          "type": "callCheck",
+          "title": "Precharge prüfen und Ruhestellung bestätigen",
+          "checkId": "relay.precharge"
+        },
+        {
+          "id": "air_p",
+          "type": "callCheck",
+          "title": "AIR_P prüfen und Ruhestellung bestätigen",
+          "checkId": "relay.air_p"
+        },
+        {
+          "id": "dcdc",
+          "type": "callCheck",
+          "title": "DCDC prüfen und Ruhestellung bestätigen",
+          "checkId": "relay.dcdc"
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "analog.ts",
+      "title": "TS-Messketten 0/15/30 V",
+      "phase": "P0",
+      "profiles": [
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "setup",
+          "type": "operatorPrompt",
+          "title": "Einen geprüften Messpfad und seine Rückleitung wählen"
+        },
+        {
+          "id": "v0",
+          "type": "evidence",
+          "title": "0 V am gewählten Eingang messen und BMS-ADC erfassen",
+          "nominalStimulusV": 0,
+          "evidence": [
+            "ts.referenceVoltage"
+          ],
+          "signals": [
+            "BMS_Analog.VAccuAnalog",
+            "BMS_Analog.RawVAccu",
+            "BMS_Analog.VVehiAnalog",
+            "BMS_Analog.RawVVehi",
+            "BMS_Analog.VDcdcAnalog",
+            "BMS_Analog.RawVDcdc"
+          ]
+        },
+        {
+          "id": "v15",
+          "type": "evidence",
+          "title": "15 V am gewählten Eingang messen und BMS-ADC erfassen",
+          "nominalStimulusV": 15,
+          "evidence": [
+            "ts.referenceVoltage"
+          ],
+          "signals": [
+            "BMS_Analog.VAccuAnalog",
+            "BMS_Analog.RawVAccu",
+            "BMS_Analog.VVehiAnalog",
+            "BMS_Analog.RawVVehi",
+            "BMS_Analog.VDcdcAnalog",
+            "BMS_Analog.RawVDcdc"
+          ]
+        },
+        {
+          "id": "v30",
+          "type": "evidence",
+          "title": "30 V am gewählten Eingang messen und BMS-ADC erfassen",
+          "nominalStimulusV": 30,
+          "evidence": [
+            "ts.referenceVoltage"
+          ],
+          "signals": [
+            "BMS_Analog.VAccuAnalog",
+            "BMS_Analog.RawVAccu",
+            "BMS_Analog.VVehiAnalog",
+            "BMS_Analog.RawVVehi",
+            "BMS_Analog.VDcdcAnalog",
+            "BMS_Analog.RawVDcdc"
+          ]
+        },
+        {
+          "id": "result",
+          "type": "evaluate",
+          "title": "Referenz, Nullpunkt, Steigung und Kanalzuordnung bewerten"
+        }
+      ],
+      "parameters": {
+        "channel": [
+          "VACCU",
+          "VVEHI",
+          "VDCDC"
+        ]
+      },
+      "capabilities": [
+        "analogTelemetry",
+        "approved30VFixture"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "safety.output_stop",
+      "title": "Abschaltpfad und Keepalive",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "setup",
+          "type": "preflight",
+          "title": "LV-Prüfpfad und Messgerät freigeben, TS-Prüfquelle aus"
+        },
+        {
+          "id": "cases",
+          "type": "operatorPrompt",
+          "title": "Abfall bei Exit, Keepalive-Ausfall und physischem Stop separat beobachten"
+        },
+        {
+          "id": "measure",
+          "type": "evidence",
+          "title": "MCU-Ausgabe, Kontaktabfall und Fixture-Stop protokollieren",
+          "evidence": [
+            "output.fallTime",
+            "contact.fallTime",
+            "fixture.stop"
+          ]
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest",
+        "independentFixtureStop"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "can.dual",
+      "title": "CAN2 / Failover / Rückkehr",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Beide Schnittstellen und Autoritätswechsel getrennt prüfen"
+        }
+      ],
+      "capabilities": [
+        "dualCan"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "analog.lv",
+      "title": "VBatt / VDDA / NTC / Leakage",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Bekannte Referenzwerte und ADC-Raw je Messpfad abgleichen"
+        }
+      ],
+      "capabilities": [
+        "analogTelemetry"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "safety.io",
+      "title": "TSAL / DangerV / IMD / Shutdown Chain",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Physische Signalkette und zugehörige Diagnose prüfen"
+        }
+      ],
+      "capabilities": [
+        "safetyIoFixture"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "tle.single",
+      "title": "TLE – ein Slave",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Versorgung, UART/iso-UART, Enumeration, Zell-/TMP-MUX-/Referenzdaten nachweisen"
+        }
+      ],
+      "capabilities": [
+        "tleStackTelemetry"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "tle.ring",
+      "title": "TLE – Ring und Gegenpfad",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Beide Pfade, Ringreaktion, Fallback und Wiederkehr belegen"
+        }
+      ],
+      "capabilities": [
+        "tleStackTelemetry"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "eeprom.read",
+      "title": "EEPROM – Konfiguration lesen",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "CONFIG_READ korrelieren und die gemeldete Konfiguration protokollieren"
+        }
+      ],
+      "capabilities": [
+        "configRead"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "eeprom.selftest",
+      "title": "EEPROM – Testpage",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Offene Leistungspfade prüfen und den einmaligen Schreib-/Rücklesetest ausführen"
+        }
+      ],
+      "capabilities": [
+        "eepromSelftest"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "eeprom.persist",
+      "title": "EEPROM – Commit und Neustart",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "A/B-Commit, NVM-Sequenz und Readback nach Power-Cycle belegen"
+        }
+      ],
+      "capabilities": [
+        "configCommit"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "tle.pack",
+      "title": "TLE – 18 Slave-Topologie",
+      "phase": "P2",
+      "profiles": [
+        "HIL_SYSTEM_RESERVED"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Zell-/NTC-Abdeckung, Ring und Fehlerreaktionen am System prüfen"
+        }
+      ],
+      "capabilities": [
+        "pack162Profile"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "system.precharge",
+      "title": "Automatische Vorlade- und DCDC-Sequenz",
+      "phase": "P2",
+      "profiles": [
+        "HIL_SYSTEM_RESERVED"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Integrierten Schaltablauf mit freigegebenem Ersatz-Zwischenkreis prüfen"
+        }
+      ],
+      "capabilities": [
+        "hvDcdcStateflow"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "system.operating_modes",
+      "title": "Laden / Drive / Limits",
+      "phase": "P2",
+      "profiles": [
+        "HIL_SYSTEM_RESERVED"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Zustandswechsel, Leistungsgrenzen und Fehlerreaktionen unter definierten Stimuli prüfen"
+        }
+      ],
+      "capabilities": [
+        "powerStateflow"
+      ],
+      "definitionStatus": "planned"
+    }
+  ]
+}

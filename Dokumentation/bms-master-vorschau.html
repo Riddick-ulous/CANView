@@ -1,0 +1,1842 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BMS Master · Panel-Vorschau</title>
+<style>
+:root{color-scheme:dark;--bg:#0e151d;--surface:#141f2b;--stroke:#2d3e50;--text:#eaf2fa;--muted:#a9bacc;--blue:#6bc7ff;--green:#73e0ad;--amber:#facb80;--red:#ff9294;font:15px/1.5 "Segoe UI",Inter,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}header{position:sticky;z-index:2;top:0;background:var(--bg);border-bottom:1px solid var(--stroke)}
+.shell{max-width:1450px;margin:auto;padding:0 28px}.top{min-height:77px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:13px 0}.brand{margin-right:auto}.brand strong{font-size:23px;letter-spacing:-.03em}.brand small{display:block;color:var(--muted)}
+button,select,input{font:inherit;color:inherit;background:#203044;border:1px solid #425974;border-radius:6px;padding:7px 12px}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button:hover:enabled{border-color:var(--blue)}:focus-visible{outline:2px solid var(--blue);outline-offset:3px}.stop{background:#391f2a;border-color:#925563;color:#ffd2d3}.primary{background:#174369;border-color:#4784b0}.demo{border:1px solid #775c36;color:var(--amber);padding:4px 8px;border-radius:5px;font-size:13px}.session{color:var(--muted);font-size:13px;display:flex;gap:18px;flex-wrap:wrap;padding:3px 0 11px}.session strong{color:var(--text)}nav{display:flex;gap:8px;overflow-x:auto}nav button{white-space:nowrap;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);background:none;padding:9px 10px 10px}nav button[aria-current="page"]{border-bottom-color:var(--blue);color:var(--text)}
+.page{padding-top:26px;padding-bottom:30px}.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:18px}h1{font-size:29px;letter-spacing:-.045em;margin:0}h2{font-size:15px;margin:0 0 14px;letter-spacing:.01em}.layout{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.card{grid-column:span 6;min-width:0;background:var(--surface);border:1px solid var(--stroke);border-radius:8px;padding:16px}.wide{grid-column:1/-1}.lights{display:flex;gap:9px 18px;flex-wrap:wrap}.led{display:inline-flex;align-items:center;gap:7px;font-size:13px}.dot{width:9px;height:9px;border-radius:50%;background:#7d90a6;display:inline-block;flex:none}.good .dot{background:var(--green)}.fault .dot{background:var(--red)}.warn .dot{background:var(--amber)}.muted{color:var(--muted)}.good{color:var(--green)}.fault{color:var(--red)}.warn{color:var(--amber)}.mono{font-family:Consolas,ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.values{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.value{background:#101a25;border:1px solid var(--stroke);border-radius:5px;padding:8px 10px;min-width:0}.value small{color:var(--muted);display:block}.value strong{display:block;overflow-wrap:anywhere;letter-spacing:.01em}table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th,td{padding:9px;border-bottom:1px solid var(--stroke);vertical-align:middle}th{color:var(--muted);font-weight:550;white-space:nowrap}td:first-child{font-weight:600}.scroll{overflow:auto}canvas{width:100%;height:230px;display:block}.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:12px}.legend .dot{margin-right:5px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 13px}.run{display:grid;grid-template-columns:1fr minmax(240px,1fr);gap:18px}.run ol{margin:0;padding-left:22px}.run li{padding:4px 2px;color:var(--muted)}.run li.current{color:var(--blue)}.run li.done{color:var(--green)}.log{background:#0e171f;border:1px solid var(--stroke);border-radius:5px;padding:10px;min-height:130px;max-height:230px;overflow:auto;white-space:pre-wrap;margin:0;font:12px/1.65 Consolas,monospace}.notice{border-left:3px solid var(--amber);padding-left:9px;color:var(--amber);margin:0 0 12px}.trace-filter{margin-bottom:10px;max-width:100%}td button{white-space:nowrap;font-size:12px;padding:4px 9px}
+@media(max-width:850px){.shell{padding:0 14px}.card{grid-column:1/-1}.run{grid-template-columns:1fr}.top{gap:7px}.brand{min-width:165px}}@media(max-width:550px){.session{gap:6px 12px}.page{padding-top:14px}}
+</style>
+</head>
+<body>
+<header><div class="shell">
+  <div class="top">
+    <div class="brand"><strong>BMS Master</strong><small>RESS-PackController</small></div>
+    <span class="demo">Offline-Simulation</span>
+    <button id="gap" type="button">CAN-Lücke simulieren</button>
+    <button id="stop" type="button" class="stop" disabled>Prüfung stoppen</button>
+  </div>
+  <div class="session"><span>DUT <strong>Proto A · Demo</strong></span><span>CAN1 <strong>FD/BRS · 1 / 4 Mbit/s</strong></span><span>TX <strong>ohne Hardware</strong></span><span id="session-state">Daten aktuell · simuliert</span></div>
+  <nav id="nav" aria-label="Ansichten"></nav>
+</div></header>
+<main class="shell page"><div class="head"><h1 id="page-title"></h1><span id="page-status" aria-live="polite"></span></div><div class="layout" id="layout"></div></main>
+<script type="application/json" id="panel-data">{
+  "kind": "CanToolProjectPanel",
+  "schemaVersion": 1,
+  "panelId": "ekart.ress-packcontroller.bms-master",
+  "panelRevision": 1,
+  "title": "BMS Master",
+  "locale": "de-DE",
+  "bindings": {
+    "defaultChannel": "bms-main",
+    "defaultDbc": "pack-controller",
+    "channels": [
+      {
+        "alias": "bms-main",
+        "required": true,
+        "frameFormat": "canFd",
+        "brs": true,
+        "nominalBitrate": 1000000,
+        "dataBitrate": 4000000
+      },
+      {
+        "alias": "bms-backup",
+        "required": false,
+        "frameFormat": "canFd",
+        "brs": true,
+        "nominalBitrate": 1000000,
+        "dataBitrate": 4000000
+      }
+    ],
+    "databases": [
+      {
+        "alias": "pack-controller",
+        "fileHint": "pack_controller.dbc",
+        "sha256": null,
+        "bindBy": "explicitImport"
+      }
+    ],
+    "messageIds": {
+      "BMS_Status": 272,
+      "BMS_SafetyDiag": 273,
+      "BMS_Analog": 274,
+      "BMS_ServiceResponse": 289,
+      "VCU_BMS_Control": 256,
+      "PackCurrentStatus": 257,
+      "InverterStatus": 258,
+      "BMS_CellPage": 280,
+      "BMS_TemperaturePage": 281,
+      "BMS_ServiceRequest": 288
+    },
+    "displayStaleMs": {
+      "BMS_Status": 200,
+      "BMS_SafetyDiag": 400,
+      "BMS_Analog": 200
+    }
+  },
+  "profiles": [
+    {
+      "id": "MONITOR",
+      "writePolicy": "disabled",
+      "modes": [
+        "live",
+        "replay",
+        "demo"
+      ]
+    },
+    {
+      "id": "PCB_LV",
+      "writePolicy": "armedTestOnly",
+      "modes": [
+        "live"
+      ],
+      "firmwareProfile": "BOARD_BRINGUP",
+      "fixture": "approvedLvFixture",
+      "requiresIndependentStop": true
+    },
+    {
+      "id": "PCB_30V",
+      "writePolicy": "armedTestOnly",
+      "modes": [
+        "live"
+      ],
+      "firmwareProfile": "BOARD_BRINGUP",
+      "fixture": "approved30VFixture",
+      "requiresIndependentStop": true
+    },
+    {
+      "id": "HIL_SYSTEM_RESERVED",
+      "writePolicy": "disabled",
+      "modes": [
+        "live"
+      ],
+      "status": "reserved"
+    }
+  ],
+  "sessionBar": {
+    "fields": [
+      "dut",
+      "boardRevision",
+      "adapter",
+      "channel",
+      "bitrate",
+      "dbcHash",
+      "source",
+      "dataAge",
+      "txArmed",
+      "fixtureArmed",
+      "activeRun"
+    ],
+    "actions": [
+      {
+        "label": "Prüfung stoppen",
+        "op": "checks.stop",
+        "scope": "activeRun"
+      },
+      {
+        "label": "Stop All",
+        "op": "senders.stopAll",
+        "scope": "core"
+      }
+    ]
+  },
+  "tabs": [
+    {
+      "id": "overview",
+      "title": "Übersicht",
+      "widgets": [
+        {
+          "type": "states",
+          "title": "BMS-Zustände",
+          "signals": [
+            "BMS_Status.HvState",
+            "BMS_Status.DcdcState",
+            "BMS_Status.ChargeState",
+            "BMS_Status.DeveloperMode",
+            "BMS_Status.HvReady",
+            "BMS_Status.AuthoritativeCanBus"
+          ]
+        },
+        {
+          "type": "conditionLight",
+          "title": "Scheduler",
+          "signals": [
+            "BMS_SafetyDiag.SchedulerHealthy"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "Watchdog-Freigabe",
+          "signals": [
+            "BMS_SafetyDiag.WatchdogFeedEnabled"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "DangerV",
+          "signals": [
+            "BMS_Status.DangerVoltage"
+          ],
+          "equals": 1,
+          "onMatch": "fault",
+          "otherwise": "good"
+        },
+        {
+          "type": "conditionLight",
+          "title": "POR freigegeben",
+          "signals": [
+            "BMS_Status.PorState_n"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "Shutdown Chain gelatcht",
+          "signals": [
+            "BMS_Status.ScLatched"
+          ],
+          "equals": 1,
+          "onMatch": "fault",
+          "otherwise": "good"
+        },
+        {
+          "type": "values",
+          "title": "Pack",
+          "signals": [
+            "BMS_Status.VBatt",
+            "BMS_Status.VAccu",
+            "BMS_Status.VVehi",
+            "BMS_Status.VDcdc",
+            "BMS_Status.PackCurrentMeasured",
+            "BMS_Status.PackPowerMeasured",
+            "BMS_Status.Soc",
+            "BMS_Status.Soh",
+            "BMS_Status.CellVoltageMin",
+            "BMS_Status.CellVoltageMax",
+            "BMS_Status.CellTemperatureMin",
+            "BMS_Status.CellTemperatureMax",
+            "BMS_Status.PDischargeMax",
+            "BMS_Status.PChargeMax"
+          ]
+        },
+        {
+          "type": "plot",
+          "title": "TS-Spannungsverlauf",
+          "signals": [
+            "BMS_Analog.VAccuAnalog",
+            "BMS_Analog.VVehiAnalog",
+            "BMS_Analog.VDcdcAnalog"
+          ],
+          "unit": "V",
+          "windowSeconds": 15
+        }
+      ]
+    },
+    {
+      "id": "io",
+      "title": "I/O und Schütze",
+      "widgets": [
+        {
+          "type": "relayTable",
+          "title": "Schaltpfade",
+          "signals": [],
+          "rows": [
+            {
+              "id": "air_n",
+              "label": "AIR_N",
+              "mask": 1,
+              "firmwareSwitch": "BMS_Status.AirNSwitch",
+              "intended": "BMS_Status.AirNIntended",
+              "actual": "BMS_Analog.AirNActualState",
+              "action": {
+                "op": "checks.start",
+                "checkId": "relay.air_n"
+              },
+              "physicalEvidence": [
+                "air_n.driverOrCoil",
+                "air_n.contactOrBranch"
+              ]
+            },
+            {
+              "id": "precharge",
+              "label": "Precharge",
+              "mask": 2,
+              "firmwareSwitch": "BMS_Status.PrechargeSwitch",
+              "intended": null,
+              "actual": "BMS_Status.PrechargeActual",
+              "action": {
+                "op": "checks.start",
+                "checkId": "relay.precharge"
+              },
+              "physicalEvidence": [
+                "precharge.driverOrCoil",
+                "precharge.contactOrBranch"
+              ]
+            },
+            {
+              "id": "air_p",
+              "label": "AIR_P",
+              "mask": 4,
+              "firmwareSwitch": "BMS_Status.AirPSwitch",
+              "intended": "BMS_Status.AirPIntended",
+              "actual": "BMS_Analog.AirPActualState",
+              "action": {
+                "op": "checks.start",
+                "checkId": "relay.air_p"
+              },
+              "physicalEvidence": [
+                "air_p.driverOrCoil",
+                "air_p.contactOrBranch"
+              ]
+            },
+            {
+              "id": "dcdc",
+              "label": "DCDC",
+              "mask": 8,
+              "firmwareSwitch": "BMS_Status.DcdcSwitch",
+              "intended": null,
+              "actual": "BMS_Status.DcdcActual",
+              "action": {
+                "op": "checks.start",
+                "checkId": "relay.dcdc"
+              },
+              "physicalEvidence": [
+                "dcdc.driverOrCoil",
+                "dcdc.contactOrBranch"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "plot",
+          "title": "Schalter und Feedback",
+          "signals": [
+            "BMS_Status.AirNSwitch",
+            "BMS_Status.PrechargeSwitch",
+            "BMS_Status.AirPSwitch",
+            "BMS_Status.DcdcSwitch",
+            "BMS_Analog.AirNActualState",
+            "BMS_Analog.AirPActualState"
+          ],
+          "interpolation": "step",
+          "windowSeconds": 15
+        },
+        {
+          "type": "button",
+          "title": "Vier Schaltpfade prüfen",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "relay.all"
+          }
+        },
+        {
+          "type": "button",
+          "title": "AIR-Actual prüfen",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "air.actual"
+          }
+        }
+      ]
+    },
+    {
+      "id": "analog",
+      "title": "Analog",
+      "widgets": [
+        {
+          "type": "analogTable",
+          "title": "ADC-Messketten",
+          "signals": [],
+          "rows": [
+            {
+              "id": "vaccu",
+              "label": "VACCU",
+              "value": "BMS_Analog.VAccuAnalog",
+              "raw": "BMS_Analog.RawVAccu",
+              "unit": "V"
+            },
+            {
+              "id": "vvehi",
+              "label": "VVEHI",
+              "value": "BMS_Analog.VVehiAnalog",
+              "raw": "BMS_Analog.RawVVehi",
+              "unit": "V"
+            },
+            {
+              "id": "vdcdc",
+              "label": "VDCDC",
+              "value": "BMS_Analog.VDcdcAnalog",
+              "raw": "BMS_Analog.RawVDcdc",
+              "unit": "V"
+            },
+            {
+              "id": "vbatt",
+              "label": "VBatt",
+              "value": "BMS_Analog.VBattAnalog",
+              "raw": "BMS_Analog.RawVBatt",
+              "unit": "V"
+            },
+            {
+              "id": "vdda",
+              "label": "VDDA",
+              "value": "BMS_Analog.Vdda",
+              "raw": "BMS_Analog.RawVrefInt",
+              "unit": "V"
+            },
+            {
+              "id": "leak1",
+              "label": "Leakage 1",
+              "value": "BMS_Analog.RLeak1SenseVoltage",
+              "raw": "BMS_Analog.RawRLeak1",
+              "unit": "V"
+            },
+            {
+              "id": "leak2",
+              "label": "Leakage 2",
+              "value": "BMS_Analog.RLeak2SenseVoltage",
+              "raw": "BMS_Analog.RawRLeak2",
+              "unit": "V"
+            },
+            {
+              "id": "ntc1",
+              "label": "TNTC1",
+              "value": "BMS_Analog.Tntc1Temperature",
+              "raw": "BMS_Analog.RawTntc1",
+              "unit": "°C"
+            },
+            {
+              "id": "ntc2",
+              "label": "TNTC2",
+              "value": "BMS_Analog.Tntc2Temperature",
+              "raw": "BMS_Analog.RawTntc2",
+              "unit": "°C"
+            },
+            {
+              "id": "ntc3",
+              "label": "TNTC3",
+              "value": "BMS_Analog.Tntc3Temperature",
+              "raw": "BMS_Analog.RawTntc3",
+              "unit": "°C"
+            },
+            {
+              "id": "ntc4",
+              "label": "TNTC4",
+              "value": "BMS_Analog.Tntc4Temperature",
+              "raw": "BMS_Analog.RawTntc4",
+              "unit": "°C"
+            },
+            {
+              "id": "ntc5",
+              "label": "TNTC5",
+              "value": "BMS_Analog.Tntc5Temperature",
+              "raw": "BMS_Analog.RawTntc5",
+              "unit": "°C"
+            }
+          ],
+          "show": [
+            "raw",
+            "physical",
+            "quality",
+            "age",
+            "reference"
+          ]
+        },
+        {
+          "type": "plot",
+          "title": "TS-Spannungsverlauf",
+          "signals": [
+            "BMS_Analog.VAccuAnalog",
+            "BMS_Analog.VVehiAnalog",
+            "BMS_Analog.VDcdcAnalog"
+          ],
+          "unit": "V",
+          "windowSeconds": 15
+        },
+        {
+          "type": "button",
+          "title": "0/15/30-V-Messfolge",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "analog.ts"
+          }
+        }
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "Safety und Faults",
+      "widgets": [
+        {
+          "type": "conditionLight",
+          "title": "Scheduler",
+          "signals": [
+            "BMS_SafetyDiag.SchedulerHealthy"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "Watchdog-Freigabe",
+          "signals": [
+            "BMS_SafetyDiag.WatchdogFeedEnabled"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "DangerV",
+          "signals": [
+            "BMS_Status.DangerVoltage"
+          ],
+          "equals": 1,
+          "onMatch": "fault",
+          "otherwise": "good"
+        },
+        {
+          "type": "conditionLight",
+          "title": "POR freigegeben",
+          "signals": [
+            "BMS_Status.PorState_n"
+          ],
+          "equals": 1,
+          "onMatch": "good",
+          "otherwise": "fault"
+        },
+        {
+          "type": "conditionLight",
+          "title": "Shutdown Chain gelatcht",
+          "signals": [
+            "BMS_Status.ScLatched"
+          ],
+          "equals": 1,
+          "onMatch": "fault",
+          "otherwise": "good"
+        },
+        {
+          "type": "faultTable",
+          "title": "Faults",
+          "signals": [
+            "BMS_SafetyDiag.FaultActiveBitmapLo",
+            "BMS_SafetyDiag.FaultActiveBitmapHi",
+            "BMS_SafetyDiag.FaultLatchedBitmapLo",
+            "BMS_SafetyDiag.FaultLatchedBitmapHi"
+          ]
+        },
+        {
+          "type": "values",
+          "title": "Safety-Diagnose",
+          "signals": [
+            "BMS_SafetyDiag.ResetCause",
+            "BMS_SafetyDiag.Can1State",
+            "BMS_SafetyDiag.Can2State",
+            "BMS_SafetyDiag.Can1DroppedFrames",
+            "BMS_SafetyDiag.Can2DroppedFrames",
+            "BMS_SafetyDiag.DigitalRawBitmap",
+            "BMS_SafetyDiag.DigitalConfirmedBitmap",
+            "BMS_SafetyDiag.TsalGreenSoftware",
+            "BMS_SafetyDiag.ImdOk",
+            "BMS_Status.TsalGreenActual",
+            "BMS_Status.PrimaryFaultId",
+            "BMS_Status.FaultSeverity"
+          ]
+        },
+        {
+          "type": "button",
+          "title": "Abschaltpfad prüfen",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "safety.output_stop"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "title": "TLE-Stack",
+      "widgets": [
+        {
+          "type": "pagedMatrix",
+          "title": "Zellspannungen und Temperaturen",
+          "signals": [],
+          "messages": [
+            "BMS_CellPage",
+            "BMS_TemperaturePage"
+          ],
+          "coherence": "sampleCounter"
+        },
+        {
+          "type": "states",
+          "title": "Stackzustand",
+          "signals": [
+            "BMS_Status.TleStackState",
+            "BMS_SafetyDiag.TleValidSlaveCount",
+            "BMS_SafetyDiag.TleValidNtcCount",
+            "BMS_SafetyDiag.BalanceActiveCellCount",
+            "BMS_SafetyDiag.BalanceState"
+          ]
+        },
+        {
+          "type": "button",
+          "title": "Ein-Slave-Test",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "tle.single"
+          }
+        },
+        {
+          "type": "button",
+          "title": "Ring/Fallback",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "tle.ring"
+          }
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "title": "Service",
+      "widgets": [
+        {
+          "type": "serviceJournal",
+          "title": "Service-Transaktionen",
+          "signals": [
+            "BMS_ServiceResponse.ServiceResponseCommand",
+            "BMS_ServiceResponse.ServiceResponseSequence",
+            "BMS_ServiceResponse.ServiceResult",
+            "BMS_ServiceResponse.ServiceNvmSequence"
+          ]
+        },
+        {
+          "type": "button",
+          "title": "Konfiguration lesen",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "eeprom.read"
+          }
+        },
+        {
+          "type": "button",
+          "title": "EEPROM-Testpage",
+          "signals": [],
+          "action": {
+            "op": "checks.start",
+            "checkId": "eeprom.selftest"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "title": "Prüfläufe",
+      "widgets": [
+        {
+          "type": "checkList",
+          "title": "Prüfprogramme",
+          "signals": [],
+          "catalog": "checkCatalog"
+        },
+        {
+          "type": "runTimeline",
+          "title": "Ablauf und Messbelege",
+          "signals": []
+        },
+        {
+          "type": "resultTable",
+          "title": "Prüfergebnisse",
+          "signals": []
+        }
+      ]
+    },
+    {
+      "id": "trace",
+      "title": "Signale und Trace",
+      "widgets": [
+        {
+          "type": "signalBrowser",
+          "title": "DBC-Katalog",
+          "signals": [],
+          "database": "pack-controller"
+        },
+        {
+          "type": "trace",
+          "title": "CAN-Trace",
+          "signals": [],
+          "channel": "bms-main"
+        }
+      ]
+    }
+  ],
+  "checkCatalog": [
+    {
+      "id": "baseline.lv",
+      "title": "LV-Baseline",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "setup",
+          "type": "operatorPrompt",
+          "title": "Boardrevision, Rework, LV-Versorgung und abgeschaltete TS-Prüfquelle bestätigen"
+        },
+        {
+          "id": "boot",
+          "type": "observe",
+          "title": "Runtime, Versorgung und Safety-Gates beobachten",
+          "signals": [
+            "BMS_Status.RuntimeSeconds",
+            "BMS_Status.PorState_n",
+            "BMS_Status.ScLatched",
+            "BMS_Status.DangerVoltage",
+            "BMS_SafetyDiag.SchedulerHealthy",
+            "BMS_SafetyDiag.WatchdogFeedEnabled",
+            "BMS_Analog.Vdda"
+          ]
+        },
+        {
+          "id": "record",
+          "type": "evidence",
+          "title": "Physische Ruhestellung, LV-Aufnahme und gemessene VDDA erfassen",
+          "evidence": [
+            "power.lvCurrent",
+            "power.vdda",
+            "outputs.allOff"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "air.actual",
+      "title": "AIR-Actual und Fehlerklassen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "setup",
+          "type": "operatorPrompt",
+          "title": "Prüfpfad und definierten LV-Stimulus wählen"
+        },
+        {
+          "id": "states",
+          "type": "observe",
+          "title": "OPEN → CLOSED → OPEN je Kanal und Bestätigungszeit erfassen",
+          "signals": [
+            "BMS_Analog.AirNActualState",
+            "BMS_Analog.AirPActualState"
+          ]
+        },
+        {
+          "id": "faults",
+          "type": "operatorPrompt",
+          "title": "SHORT_TO_GND / INVALID separat prüfen und Fault-/Rearm-Verhalten dokumentieren"
+        }
+      ],
+      "parameters": {
+        "channel": [
+          "AIR_N",
+          "AIR_P"
+        ]
+      },
+      "capabilities": [
+        "analogAirActualV1"
+      ]
+    },
+    {
+      "id": "relay.air_n",
+      "title": "AIR_N einzeln prüfen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "preflight",
+          "type": "preflight",
+          "title": "Ruhestellung, Fixture-Freigabe und Grenzen verifizieren"
+        },
+        {
+          "id": "session",
+          "type": "service",
+          "title": "Developer-Session starten",
+          "operation": "enterOutputTest"
+        },
+        {
+          "id": "on",
+          "type": "service",
+          "title": "Einzigen Ausgang anfordern",
+          "operation": "setOutputMask",
+          "mask": 1
+        },
+        {
+          "id": "observe",
+          "type": "evidence",
+          "title": "Service, Firmware-Switch, Actual und externe Messung abgleichen",
+          "signals": [
+            "BMS_Status.AirNSwitch",
+            "BMS_Analog.AirNActualState"
+          ],
+          "evidence": [
+            "air_n.driverOrCoil",
+            "air_n.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.AirNSwitch",
+              "operator": "equals",
+              "value": 1
+            },
+            {
+              "signal": "BMS_Analog.AirNActualState",
+              "operator": "stateIs",
+              "value": "CLOSED"
+            }
+          ],
+          "limitsRef": "air_n.on"
+        },
+        {
+          "id": "off",
+          "type": "service",
+          "title": "Ausgang ausschalten",
+          "operation": "setOutputMask",
+          "mask": 0
+        },
+        {
+          "id": "rest",
+          "type": "evidence",
+          "title": "Elektrische und gemeldete Ruhestellung belegen",
+          "signals": [
+            "BMS_Status.AirNSwitch",
+            "BMS_Analog.AirNActualState"
+          ],
+          "evidence": [
+            "air_n.driverOrCoil",
+            "air_n.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.AirNSwitch",
+              "operator": "equals",
+              "value": 0
+            },
+            {
+              "signal": "BMS_Analog.AirNActualState",
+              "operator": "stateIs",
+              "value": "OPEN"
+            }
+          ],
+          "limitsRef": "air_n.off"
+        },
+        {
+          "id": "exit",
+          "type": "service",
+          "title": "Developer-Session verlassen",
+          "operation": "exitOutputTest"
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "relay.precharge",
+      "title": "Precharge einzeln prüfen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "preflight",
+          "type": "preflight",
+          "title": "Ruhestellung, Fixture-Freigabe und Grenzen verifizieren"
+        },
+        {
+          "id": "session",
+          "type": "service",
+          "title": "Developer-Session starten",
+          "operation": "enterOutputTest"
+        },
+        {
+          "id": "on",
+          "type": "service",
+          "title": "Einzigen Ausgang anfordern",
+          "operation": "setOutputMask",
+          "mask": 2
+        },
+        {
+          "id": "observe",
+          "type": "evidence",
+          "title": "Service, Firmware-Switch, Actual und externe Messung abgleichen",
+          "signals": [
+            "BMS_Status.PrechargeSwitch",
+            "BMS_Status.PrechargeActual"
+          ],
+          "evidence": [
+            "precharge.driverOrCoil",
+            "precharge.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.PrechargeSwitch",
+              "operator": "equals",
+              "value": 1
+            },
+            {
+              "signal": "BMS_Status.PrechargeActual",
+              "operator": "equals",
+              "value": 1
+            }
+          ],
+          "limitsRef": "precharge.on"
+        },
+        {
+          "id": "off",
+          "type": "service",
+          "title": "Ausgang ausschalten",
+          "operation": "setOutputMask",
+          "mask": 0
+        },
+        {
+          "id": "rest",
+          "type": "evidence",
+          "title": "Elektrische und gemeldete Ruhestellung belegen",
+          "signals": [
+            "BMS_Status.PrechargeSwitch",
+            "BMS_Status.PrechargeActual"
+          ],
+          "evidence": [
+            "precharge.driverOrCoil",
+            "precharge.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.PrechargeSwitch",
+              "operator": "equals",
+              "value": 0
+            },
+            {
+              "signal": "BMS_Status.PrechargeActual",
+              "operator": "equals",
+              "value": 0
+            }
+          ],
+          "limitsRef": "precharge.off"
+        },
+        {
+          "id": "exit",
+          "type": "service",
+          "title": "Developer-Session verlassen",
+          "operation": "exitOutputTest"
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "relay.air_p",
+      "title": "AIR_P einzeln prüfen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "preflight",
+          "type": "preflight",
+          "title": "Ruhestellung, Fixture-Freigabe und Grenzen verifizieren"
+        },
+        {
+          "id": "session",
+          "type": "service",
+          "title": "Developer-Session starten",
+          "operation": "enterOutputTest"
+        },
+        {
+          "id": "on",
+          "type": "service",
+          "title": "Einzigen Ausgang anfordern",
+          "operation": "setOutputMask",
+          "mask": 4
+        },
+        {
+          "id": "observe",
+          "type": "evidence",
+          "title": "Service, Firmware-Switch, Actual und externe Messung abgleichen",
+          "signals": [
+            "BMS_Status.AirPSwitch",
+            "BMS_Analog.AirPActualState"
+          ],
+          "evidence": [
+            "air_p.driverOrCoil",
+            "air_p.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.AirPSwitch",
+              "operator": "equals",
+              "value": 1
+            },
+            {
+              "signal": "BMS_Analog.AirPActualState",
+              "operator": "stateIs",
+              "value": "CLOSED"
+            }
+          ],
+          "limitsRef": "air_p.on"
+        },
+        {
+          "id": "off",
+          "type": "service",
+          "title": "Ausgang ausschalten",
+          "operation": "setOutputMask",
+          "mask": 0
+        },
+        {
+          "id": "rest",
+          "type": "evidence",
+          "title": "Elektrische und gemeldete Ruhestellung belegen",
+          "signals": [
+            "BMS_Status.AirPSwitch",
+            "BMS_Analog.AirPActualState"
+          ],
+          "evidence": [
+            "air_p.driverOrCoil",
+            "air_p.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.AirPSwitch",
+              "operator": "equals",
+              "value": 0
+            },
+            {
+              "signal": "BMS_Analog.AirPActualState",
+              "operator": "stateIs",
+              "value": "OPEN"
+            }
+          ],
+          "limitsRef": "air_p.off"
+        },
+        {
+          "id": "exit",
+          "type": "service",
+          "title": "Developer-Session verlassen",
+          "operation": "exitOutputTest"
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "relay.dcdc",
+      "title": "DCDC einzeln prüfen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "preflight",
+          "type": "preflight",
+          "title": "Ruhestellung, Fixture-Freigabe und Grenzen verifizieren"
+        },
+        {
+          "id": "session",
+          "type": "service",
+          "title": "Developer-Session starten",
+          "operation": "enterOutputTest"
+        },
+        {
+          "id": "on",
+          "type": "service",
+          "title": "Einzigen Ausgang anfordern",
+          "operation": "setOutputMask",
+          "mask": 8
+        },
+        {
+          "id": "observe",
+          "type": "evidence",
+          "title": "Service, Firmware-Switch, Actual und externe Messung abgleichen",
+          "signals": [
+            "BMS_Status.DcdcSwitch",
+            "BMS_Status.DcdcActual"
+          ],
+          "evidence": [
+            "dcdc.driverOrCoil",
+            "dcdc.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.DcdcSwitch",
+              "operator": "equals",
+              "value": 1
+            },
+            {
+              "signal": "BMS_Status.DcdcActual",
+              "operator": "equals",
+              "value": 1
+            }
+          ],
+          "limitsRef": "dcdc.on"
+        },
+        {
+          "id": "off",
+          "type": "service",
+          "title": "Ausgang ausschalten",
+          "operation": "setOutputMask",
+          "mask": 0
+        },
+        {
+          "id": "rest",
+          "type": "evidence",
+          "title": "Elektrische und gemeldete Ruhestellung belegen",
+          "signals": [
+            "BMS_Status.DcdcSwitch",
+            "BMS_Status.DcdcActual"
+          ],
+          "evidence": [
+            "dcdc.driverOrCoil",
+            "dcdc.contactOrBranch"
+          ],
+          "expect": [
+            {
+              "signal": "BMS_Status.DcdcSwitch",
+              "operator": "equals",
+              "value": 0
+            },
+            {
+              "signal": "BMS_Status.DcdcActual",
+              "operator": "equals",
+              "value": 0
+            }
+          ],
+          "limitsRef": "dcdc.off"
+        },
+        {
+          "id": "exit",
+          "type": "service",
+          "title": "Developer-Session verlassen",
+          "operation": "exitOutputTest"
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "relay.all",
+      "title": "Vier Schaltpfade prüfen",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV",
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "air_n",
+          "type": "callCheck",
+          "title": "AIR_N prüfen und Ruhestellung bestätigen",
+          "checkId": "relay.air_n"
+        },
+        {
+          "id": "precharge",
+          "type": "callCheck",
+          "title": "Precharge prüfen und Ruhestellung bestätigen",
+          "checkId": "relay.precharge"
+        },
+        {
+          "id": "air_p",
+          "type": "callCheck",
+          "title": "AIR_P prüfen und Ruhestellung bestätigen",
+          "checkId": "relay.air_p"
+        },
+        {
+          "id": "dcdc",
+          "type": "callCheck",
+          "title": "DCDC prüfen und Ruhestellung bestätigen",
+          "checkId": "relay.dcdc"
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "analog.ts",
+      "title": "TS-Messketten 0/15/30 V",
+      "phase": "P0",
+      "profiles": [
+        "PCB_30V"
+      ],
+      "steps": [
+        {
+          "id": "setup",
+          "type": "operatorPrompt",
+          "title": "Einen geprüften Messpfad und seine Rückleitung wählen"
+        },
+        {
+          "id": "v0",
+          "type": "evidence",
+          "title": "0 V am gewählten Eingang messen und BMS-ADC erfassen",
+          "nominalStimulusV": 0,
+          "evidence": [
+            "ts.referenceVoltage"
+          ],
+          "signals": [
+            "BMS_Analog.VAccuAnalog",
+            "BMS_Analog.RawVAccu",
+            "BMS_Analog.VVehiAnalog",
+            "BMS_Analog.RawVVehi",
+            "BMS_Analog.VDcdcAnalog",
+            "BMS_Analog.RawVDcdc"
+          ]
+        },
+        {
+          "id": "v15",
+          "type": "evidence",
+          "title": "15 V am gewählten Eingang messen und BMS-ADC erfassen",
+          "nominalStimulusV": 15,
+          "evidence": [
+            "ts.referenceVoltage"
+          ],
+          "signals": [
+            "BMS_Analog.VAccuAnalog",
+            "BMS_Analog.RawVAccu",
+            "BMS_Analog.VVehiAnalog",
+            "BMS_Analog.RawVVehi",
+            "BMS_Analog.VDcdcAnalog",
+            "BMS_Analog.RawVDcdc"
+          ]
+        },
+        {
+          "id": "v30",
+          "type": "evidence",
+          "title": "30 V am gewählten Eingang messen und BMS-ADC erfassen",
+          "nominalStimulusV": 30,
+          "evidence": [
+            "ts.referenceVoltage"
+          ],
+          "signals": [
+            "BMS_Analog.VAccuAnalog",
+            "BMS_Analog.RawVAccu",
+            "BMS_Analog.VVehiAnalog",
+            "BMS_Analog.RawVVehi",
+            "BMS_Analog.VDcdcAnalog",
+            "BMS_Analog.RawVDcdc"
+          ]
+        },
+        {
+          "id": "result",
+          "type": "evaluate",
+          "title": "Referenz, Nullpunkt, Steigung und Kanalzuordnung bewerten"
+        }
+      ],
+      "parameters": {
+        "channel": [
+          "VACCU",
+          "VVEHI",
+          "VDCDC"
+        ]
+      },
+      "capabilities": [
+        "analogTelemetry",
+        "approved30VFixture"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "safety.output_stop",
+      "title": "Abschaltpfad und Keepalive",
+      "phase": "P0",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "setup",
+          "type": "preflight",
+          "title": "LV-Prüfpfad und Messgerät freigeben, TS-Prüfquelle aus"
+        },
+        {
+          "id": "cases",
+          "type": "operatorPrompt",
+          "title": "Abfall bei Exit, Keepalive-Ausfall und physischem Stop separat beobachten"
+        },
+        {
+          "id": "measure",
+          "type": "evidence",
+          "title": "MCU-Ausgabe, Kontaktabfall und Fixture-Stop protokollieren",
+          "evidence": [
+            "output.fallTime",
+            "contact.fallTime",
+            "fixture.stop"
+          ]
+        }
+      ],
+      "capabilities": [
+        "developerOutputTest",
+        "independentFixtureStop"
+      ],
+      "requiresApprovedLimits": true
+    },
+    {
+      "id": "can.dual",
+      "title": "CAN2 / Failover / Rückkehr",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Beide Schnittstellen und Autoritätswechsel getrennt prüfen"
+        }
+      ],
+      "capabilities": [
+        "dualCan"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "analog.lv",
+      "title": "VBatt / VDDA / NTC / Leakage",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Bekannte Referenzwerte und ADC-Raw je Messpfad abgleichen"
+        }
+      ],
+      "capabilities": [
+        "analogTelemetry"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "safety.io",
+      "title": "TSAL / DangerV / IMD / Shutdown Chain",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Physische Signalkette und zugehörige Diagnose prüfen"
+        }
+      ],
+      "capabilities": [
+        "safetyIoFixture"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "tle.single",
+      "title": "TLE – ein Slave",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Versorgung, UART/iso-UART, Enumeration, Zell-/TMP-MUX-/Referenzdaten nachweisen"
+        }
+      ],
+      "capabilities": [
+        "tleStackTelemetry"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "tle.ring",
+      "title": "TLE – Ring und Gegenpfad",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Beide Pfade, Ringreaktion, Fallback und Wiederkehr belegen"
+        }
+      ],
+      "capabilities": [
+        "tleStackTelemetry"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "eeprom.read",
+      "title": "EEPROM – Konfiguration lesen",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "CONFIG_READ korrelieren und die gemeldete Konfiguration protokollieren"
+        }
+      ],
+      "capabilities": [
+        "configRead"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "eeprom.selftest",
+      "title": "EEPROM – Testpage",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Offene Leistungspfade prüfen und den einmaligen Schreib-/Rücklesetest ausführen"
+        }
+      ],
+      "capabilities": [
+        "eepromSelftest"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "eeprom.persist",
+      "title": "EEPROM – Commit und Neustart",
+      "phase": "P1",
+      "profiles": [
+        "PCB_LV"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "A/B-Commit, NVM-Sequenz und Readback nach Power-Cycle belegen"
+        }
+      ],
+      "capabilities": [
+        "configCommit"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "tle.pack",
+      "title": "TLE – 18 Slave-Topologie",
+      "phase": "P2",
+      "profiles": [
+        "HIL_SYSTEM_RESERVED"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Zell-/NTC-Abdeckung, Ring und Fehlerreaktionen am System prüfen"
+        }
+      ],
+      "capabilities": [
+        "pack162Profile"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "system.precharge",
+      "title": "Automatische Vorlade- und DCDC-Sequenz",
+      "phase": "P2",
+      "profiles": [
+        "HIL_SYSTEM_RESERVED"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Integrierten Schaltablauf mit freigegebenem Ersatz-Zwischenkreis prüfen"
+        }
+      ],
+      "capabilities": [
+        "hvDcdcStateflow"
+      ],
+      "definitionStatus": "planned"
+    },
+    {
+      "id": "system.operating_modes",
+      "title": "Laden / Drive / Limits",
+      "phase": "P2",
+      "profiles": [
+        "HIL_SYSTEM_RESERVED"
+      ],
+      "steps": [
+        {
+          "id": "requirements",
+          "type": "operatorPrompt",
+          "title": "Zustandswechsel, Leistungsgrenzen und Fehlerreaktionen unter definierten Stimuli prüfen"
+        }
+      ],
+      "capabilities": [
+        "powerStateflow"
+      ],
+      "definitionStatus": "planned"
+    }
+  ]
+}
+</script>
+<script>
+"use strict";
+const panel = JSON.parse(document.getElementById("panel-data").textContent);
+const tests = new Map(panel.checkCatalog.map(check => [check.id, check]));
+const layout = document.getElementById("layout");
+const nav = document.getElementById("nav");
+const stop = document.getElementById("stop");
+const gap = document.getElementById("gap");
+const signalNames = {
+  HvState:"HV", DcdcState:"DCDC", ChargeState:"Laden", DeveloperMode:"Developer",
+  HvReady:"HV Ready", AuthoritativeCanBus:"Befehlskanal", VBatt:"VBatt", VAccu:"VACCU",
+  VVehi:"VVEHI", VDcdc:"VDCDC", PackCurrentMeasured:"Packstrom",
+  PackPowerMeasured:"Packleistung", Soc:"SOC", Soh:"SOH", CellVoltageMin:"Zelle min",
+  CellVoltageMax:"Zelle max", CellTemperatureMin:"Temperatur min", CellTemperatureMax:"Temperatur max",
+  PChargeMax:"Ladelimit", PDischargeMax:"Entladelimit", VAccuAnalog:"VACCU",
+  VVehiAnalog:"VVEHI", VDcdcAnalog:"VDCDC"
+};
+const samples = {
+  HvState:"HV_NOT_READY", DcdcState:"OFF", ChargeState:"IDLE", DeveloperMode:"DISABLED",
+  HvReady:"Nein", AuthoritativeCanBus:"CAN1", VBatt:"12,08 V", VAccu:"30,02 V", VVehi:"0,08 V",
+  VDcdc:"0,04 V", PackCurrentMeasured:"—", PackPowerMeasured:"—", Soc:"—", Soh:"—",
+  CellVoltageMin:"3,703 V", CellVoltageMax:"3,710 V", CellTemperatureMin:"22,4 °C",
+  CellTemperatureMax:"23,2 °C", PChargeMax:"—", PDischargeMax:"—",
+  SchedulerHealthy:1, WatchdogFeedEnabled:1, DangerVoltage:0, PorState_n:1, ScLatched:0,
+  VAccuAnalog:"30,02 V", VVehiAnalog:"0,08 V", VDcdcAnalog:"0,04 V", VBattAnalog:"12,08 V",
+  Vdda:"3,31 V", RLeak1SenseVoltage:"0,004 V", RLeak2SenseVoltage:"0,018 V",
+  Tntc1Temperature:"22,4 °C", Tntc2Temperature:"23,2 °C", RawVAccu:133, RawVVehi:0, RawVDcdc:0,
+  RawVBatt:2694, RawVrefInt:1499, RawRLeak1:5, RawRLeak2:22, RawTntc1:2164, RawTntc2:2135,
+  TleStackState:"RING_OK", TleValidSlaveCount:1, TleValidNtcCount:12, BalanceState:"OFF",
+  BalanceActiveCellCount:0, ResetCause:"0x00", Can1State:"ACTIVE", Can2State:"STALE",
+  Can1DroppedFrames:0, Can2DroppedFrames:0, DigitalRawBitmap:"0x300", DigitalConfirmedBitmap:"0x300",
+  TsalGreenSoftware:"—", TsalGreenActual:"Aus", ImdOk:"—", PrimaryFaultId:10, FaultSeverity:"Warnung"
+};
+const colors = ["#6bc7ff","#73e0ad","#facb80","#bdabff","#f795b1","#95c2cb"];
+let activeTab = "overview";
+let run = null;
+let history = [];
+let timer = null;
+let stale = false;
+let filter = "";
+let focusedRelay = null;
+
+const el = (name, content, cls) => {
+  const element = document.createElement(name);
+  if (content !== undefined) element.textContent = content;
+  if (cls) element.className = cls;
+  return element;
+};
+const key = ref => ref.split(".").at(-1);
+const named = ref => signalNames[key(ref)] || key(ref);
+const fixtureValue = ref => samples[key(ref)] ?? "—";
+const displayValue = ref => stale ? "VERALTET" : fixtureValue(ref);
+const relayActive = row => !stale && focusedRelay === row.id;
+function btn(title, action, cls) {
+  const button = el("button", title, cls);
+  button.type = "button";
+  button.addEventListener("click", action);
+  return button;
+}
+function card(title, cls = "") {
+  const item = el("section", undefined, "card " + cls);
+  item.append(el("h2", title));
+  layout.append(item);
+  return item;
+}
+function table(parent, columns, rows) {
+  const wrap = el("div", undefined, "scroll");
+  const table = el("table");
+  const head = el("thead");
+  const headings = el("tr");
+  columns.forEach(column => headings.append(el("th", column)));
+  head.append(headings); table.append(head);
+  const body = el("tbody");
+  rows.forEach(row => {
+    const line = el("tr");
+    row.forEach(value => {
+      const cell = el("td");
+      if (value instanceof HTMLElement) cell.append(value);
+      else cell.textContent = value;
+      line.append(cell);
+    });
+    body.append(line);
+  });
+  table.append(body); wrap.append(table); parent.append(wrap);
+}
+function selectTab(tab) {
+  activeTab = tab;
+  render();
+  nav.querySelector('[data-tab="' + tab + '"]').focus();
+}
+function openTest(id) {
+  const check = tests.get(id);
+  if (run?.state === "RUNNING") { selectTab("tests"); return; }
+  run = {check, state:check.definitionStatus === "planned" ? "PLANNED" : "READY", index:-1, log:[], steps:[]};
+  selectTab("tests");
+  layout.querySelector(".run-command")?.focus();
+}
+function listSteps(check) {
+  return check.steps.flatMap(step => step.type === "callCheck"
+    ? listSteps(tests.get(step.checkId)).map(s => ({...s, title:step.id + " · " + s.title, relay:step.id}))
+    : [{...step, relay:check.id.startsWith("relay.") ? check.id.split(".")[1] : null}]);
+}
+function start() {
+  if (stale || run.state !== "READY") return;
+  run.steps = listSteps(run.check);
+  run.state = "RUNNING";
+  run.log.push("DEMO · Kein CAN-TX und keine physische Messung");
+  tick();
+}
+function tick() {
+  if (run.state !== "RUNNING") return;
+  run.index += 1;
+  const step = run.steps[run.index];
+  if (!step) { finish("PASS"); return; }
+  if (step.operation === "setOutputMask") {
+    focusedRelay = step.mask ? step.relay : null;
+    run.log.push(step.mask ? "Simuliert: Service OK · Ausgang EIN" : "Simuliert: Ausgang AUS");
+  }
+  run.log.push(step.title);
+  render();
+  timer = setTimeout(tick, 420);
+}
+function finish(state, reason) {
+  clearTimeout(timer);
+  run.state = state;
+  focusedRelay = null;
+  if (reason) run.log.push(reason);
+  run.log.push(state === "PASS" ? "DEMO PASS · simulierte Evidenz" : "DEMO ABORTED · simuliertes Cleanup");
+  history = [...history, [run.check.title, state, reason || "Simulierte Evidenz"]];
+  render();
+}
+stop.addEventListener("click", () => { if (run?.state === "RUNNING") finish("ABORTED", "Bedienerstopp"); });
+gap.addEventListener("click", () => {
+  stale = !stale;
+  if (stale && run?.state === "RUNNING") finish("ABORTED", "CAN-Lücke · Evidenz fehlt");
+  else render();
+});
+for (const tab of panel.tabs) {
+  const item = btn(tab.title, () => selectTab(tab.id));
+  item.dataset.tab = tab.id; nav.append(item);
+}
+window.addEventListener("resize", () => layout.querySelectorAll("canvas").forEach(draw));
+
+function draw(canvas) {
+  const box = canvas.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = box.width * ratio; canvas.height = box.height * ratio;
+  const context = canvas.getContext("2d");
+  context.scale(ratio, ratio);
+  const w = box.width, h = box.height, left = 39, right = w - 12, top = 14, bottom = h - 26;
+  const series = JSON.parse(canvas.dataset.series);
+  const discrete = canvas.dataset.discrete === "true";
+  const count = discrete ? 4 : 7;
+  context.font = "11px system-ui"; context.lineWidth = 1;
+  for (let i=0;i<count;i++) {
+    const y = top + (bottom-top)*i/(count-1);
+    context.strokeStyle = "#2d3e50"; context.beginPath(); context.moveTo(left,y); context.lineTo(right,y); context.stroke();
+    context.fillStyle = "#a9bacc"; context.fillText(discrete ? String(count-1-i) : (count-1-i)*5 + " V",0,y+3);
+  }
+  for (let i=0;i<=5;i++) {
+    const x = left + (right-left)*i/5;
+    context.beginPath(); context.moveTo(x,top); context.lineTo(x,bottom); context.stroke();
+    context.fillText(3*i+" s",x-9,h-7);
+  }
+  if (stale) return;
+  const yAt = value => bottom - value/(discrete ? 3 : 31)*(bottom-top);
+  series.forEach((ref, index) => {
+    context.strokeStyle = colors[index%colors.length]; context.lineWidth = 2;
+    context.beginPath();
+    let previous = null;
+    for (let t=0;t<=60;t++) {
+      const x = left+(right-left)*t/60;
+      const baseline = [30,0.12,0.03][index%3];
+      const value = discrete ? ((t>13+index*3 && t<31+index*3) ? (index>3 ? 2 : 1) : (index>3 ? 3 : 0)) :
+        t<11 ? 0 : (index === 0 || (index === 1 && t>28 && t<40) ? 29.8 : baseline);
+      if (t===0) context.moveTo(x,yAt(value));
+      else { if (discrete) context.lineTo(x,yAt(previous)); context.lineTo(x,yAt(value)); }
+      previous = value;
+    }
+    context.stroke();
+  });
+}
+function plot(widget) {
+  const item = card(widget.title,"wide");
+  const canvas = el("canvas");
+  canvas.dataset.series = JSON.stringify(widget.signals);
+  canvas.dataset.discrete = String(widget.interpolation === "step");
+  canvas.setAttribute("aria-label", widget.title + " · simulierte Messpunkte");
+  item.append(canvas);
+  const legend = el("div",undefined,"legend");
+  widget.signals.forEach((ref,i) => {
+    const label = el("span");
+    const dot = el("span",undefined,"dot"); dot.style.backgroundColor = colors[i%colors.length];
+    label.append(dot, named(ref)); legend.append(label);
+  });
+  item.append(legend);
+  draw(canvas);
+}
+function showRun() {
+  const item = card(run ? run.check.title : "Laufstatus","wide");
+  if (!run) { item.append(el("p","Prüfprogramm auswählen.","muted")); return; }
+  const controls = el("div",undefined,"actions");
+  if (run.state === "READY") {
+    const startButton = btn("Simulation starten",start,"primary run-command");
+    startButton.disabled = stale; controls.append(startButton);
+  }
+  if (run.state === "RUNNING") controls.append(btn("Simulation abbrechen", () => finish("ABORTED","Bedienerstopp"),"stop"));
+  if (run.state === "PLANNED") controls.append(el("p","Geplanter Prüffall · benötigt Capability und einen freigegebenen Ablauf.","notice"));
+  item.append(controls);
+  const content = el("div",undefined,"run");
+  const steps = el("ol");
+  (run.steps.length ? run.steps : listSteps(run.check)).forEach((step,i) => {
+    steps.append(el("li",step.title,i<run.index ? "done" : i===run.index ? "current" : ""));
+  });
+  const log = el("pre",run.log.join("\n") || "Noch keine Demo-Ausführung.","log");
+  content.append(steps,log); item.append(content); log.scrollTop = log.scrollHeight;
+}
+function showTrace() {
+  const item = card("CAN-Trace · synthetische Header", "wide");
+  const input = el("input");
+  input.type = "search"; input.className = "trace-filter"; input.placeholder = "Name oder CAN-ID filtern";
+  input.setAttribute("aria-label","CAN-Trace filtern"); input.value = filter;
+  const view = el("div");
+  const update = () => {
+    filter = input.value.toLowerCase(); view.replaceChildren();
+    const rows = Object.entries(panel.bindings.messageIds)
+      .filter(([name,id]) => (name+" 0x"+id.toString(16)).toLowerCase().includes(filter))
+      .map(([name,id]) => ["0x"+id.toString(16).toUpperCase(),name,"CAN FD / BRS","Demo"]);
+    table(view,["ID","DBC-Nachricht","Format","Quelle"],rows);
+  };
+  input.addEventListener("input", update);
+  item.append(input,view); update();
+}
+function render() {
+  const tab = panel.tabs.find(item => item.id === activeTab);
+  layout.replaceChildren();
+  document.getElementById("page-title").textContent = tab.title;
+  document.getElementById("page-status").textContent = run ? "Demo · " + run.state : "";
+  document.getElementById("session-state").textContent = stale ? "CAN-Lücke · Daten veraltet" : "Daten aktuell · simuliert";
+  gap.textContent = stale ? "Demo-Daten wiederherstellen" : "CAN-Lücke simulieren";
+  stop.disabled = run?.state !== "RUNNING";
+  nav.querySelectorAll("button").forEach(button => button.dataset.tab === activeTab
+    ? button.setAttribute("aria-current","page") : button.removeAttribute("aria-current"));
+  const lights = tab.widgets.filter(widget => widget.type === "conditionLight");
+  if(lights.length) {
+    const box = card("Freigabesignale", "wide");
+    const list = el("div",undefined,"lights");
+    for (const widget of lights) {
+      const matched = fixtureValue(widget.signals[0]) === widget.equals;
+      const state = stale ? "muted" : matched ? widget.onMatch : widget.otherwise;
+      const label = el("span",undefined,"led "+state);
+      label.append(el("i",undefined,"dot"),widget.title+" · "+(stale?"veraltet":matched?"aktiv":"inaktiv"));
+      list.append(label);
+    }
+    box.append(list);
+  }
+  if (activeTab === "tests") showRun();
+  for (const widget of tab.widgets) {
+    switch(widget.type) {
+      case "values": case "states": {
+        const grid = el("div",undefined,"values");
+        widget.signals.forEach(ref => {
+          const value = el("div",undefined,"value");
+          value.append(el("small",named(ref)),el("strong",displayValue(ref),"mono")); grid.append(value);
+        });
+        card(widget.title).append(grid); break;
+      }
+      case "plot": plot(widget); break;
+      case "relayTable":
+        table(card(widget.title,"wide"),["Pfad","Auftrag","Service","Switch","Actual","Externe Probe","Aktion"],
+          widget.rows.map(row => [row.label,relayActive(row)?"EIN":"AUS",relayActive(row)?"OK · Demo":"—",
+            stale?"—":relayActive(row)?"1":"0",stale?"VERALTET":row.id.startsWith("air")?(relayActive(row)?"CLOSED":"OPEN"):(relayActive(row)?"1":"0"),
+            relayActive(row)?"Kontakt erkannt · Demo":"—",btn("Einzeltest",() => openTest(row.action.checkId))])); break;
+      case "analogTable":
+        table(card(widget.title,"wide"),["Messpfad","ADC-Raw","Physical","Qualität"],widget.rows.map(row =>
+          [row.label,displayValue(row.raw),displayValue(row.value),stale?"STALE":fixtureValue(row.value)==="—"?"Unbekannt":"VALID · Demo"])); break;
+      case "faultTable":
+        table(card(widget.title,"wide"),["ID","Fault","Aktiv","Gemerkter Zustand"],
+          [[10,"IMD_TYPE_UNSET",stale?"Unbekannt":"Ja","—"],[19,"CAN2_COMMAND_STALE",stale?"Unbekannt":"Ja","—"]]); break;
+      case "pagedMatrix":
+        table(card(widget.title,"wide"),["Slave","Zelle min/max","NTC min/max","Paging"],
+          [[1,displayValue("S.CellVoltageMin")+" / "+displayValue("S.CellVoltageMax"),
+            displayValue("S.CellTemperatureMin")+" / "+displayValue("S.CellTemperatureMax"),stale?"Veraltet":"Demo-Snapshot"]]); break;
+      case "serviceJournal":
+        table(card(widget.title,"wide"),["Command","Sequenz","Antwort","Quelle"],
+          [["EEPROM_SELFTEST",3,"BUSY → OK","Demo"]]); break;
+      case "checkList":
+        table(card(widget.title,"wide"),["Programm","Phase","Profil","Aktion"],panel.checkCatalog.map(check =>
+          [check.title,check.phase,check.profiles.join(" / "),btn(check.definitionStatus==="planned"?"Plan ansehen":"Auswählen",()=>openTest(check.id))])); break;
+      case "resultTable":
+        table(card(widget.title,"wide"),["Programm","Demo-Ergebnis","Grund"],history); break;
+      case "button":
+        card(widget.title).append(btn("Im Prüflauf öffnen",() => openTest(widget.action.checkId),"primary")); break;
+      case "trace": showTrace(); break;
+      case "signalBrowser": {
+        const refs = [...new Set(panel.tabs.flatMap(tab => tab.widgets.flatMap(widget => widget.signals)))];
+        table(card(widget.title+" · Vorlagenbindungen","wide"),["Signalreferenz","Demowert"],refs.map(ref => [ref,displayValue(ref)])); break;
+      }
+      default: break;
+    }
+  }
+}
+render();
+</script>
+</body>
+</html>
