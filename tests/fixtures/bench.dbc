@@ -1,0 +1,23 @@
+VERSION "CANView fixture 1"
+NS_ :
+BS_:
+BU_: Peer Tool
+
+BO_ 801 ReferenceRx: 3 Peer
+ SG_ FirstByte : 0|8@1+ (1,0) [0|255] "" Tool
+ SG_ Counter : 8|8@1+ (1,0) [0|255] "" Tool
+ SG_ Tail : 16|8@1+ (1,0) [0|255] "" Tool
+
+BO_ 803 CodecProof: 4 Tool
+ SG_ SignedIntel : 0|12@1- (0.25,-1) [-513|510.75] "V" Peer
+ SG_ UnsignedMotorola : 23|12@0+ (1,0) [0|4095] "" Peer
+
+BO_ 804 Multiplexed: 2 Tool
+ SG_ Mode M : 0|4@1+ (1,0) [0|15] "" Peer
+ SG_ Selected m1 : 8|8@1+ (1,0) [0|255] "" Peer
+ SG_ Other m2 : 8|8@1+ (1,0) [0|255] "" Peer
+VAL_ 804 Selected 42 "Selected example";
+
+BO_ 805 BenchStimulus: 2 Tool
+ SG_ Trim : 8|8@1+ (1,0) [0|255] "" Peer
+ SG_ Demand : 0|8@1+ (1,0) [0|100] "%" Peer
